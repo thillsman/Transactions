@@ -39,6 +39,9 @@ cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $MARKETING_VERSION" "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$APP/Contents/Info.plist"
 if [[ -f "$ROOT/Resources/Transactions.icns" ]]; then cp "$ROOT/Resources/Transactions.icns" "$APP/Contents/Resources/Transactions.icns"; fi
+if [[ -d "$BIN_DIR/Transactions_Transactions.bundle" ]]; then
+  cp -R "$BIN_DIR/Transactions_Transactions.bundle" "$APP/Contents/Resources/"
+fi
 xattr -cr "$APP"
 IDENTITY=${APP_IDENTITY:--}
 if [[ "$IDENTITY" == "-" ]]; then

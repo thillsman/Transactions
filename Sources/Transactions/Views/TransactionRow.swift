@@ -10,11 +10,7 @@ struct TransactionRow: View {
         Link(destination: transaction.customerURL) {
             HStack(spacing: 12) {
                 ZStack(alignment: .bottomTrailing) {
-                    AsyncImage(url: transaction.app.iconURL) { image in
-                        image.resizable().scaledToFit()
-                    } placeholder: {
-                        Image(systemName: "app.fill").resizable().scaledToFit().foregroundStyle(.indigo.gradient)
-                    }
+                    appIcon
                     .frame(width: 32, height: 32).clipShape(.rect(cornerRadius: 7))
                     Text(CountryRegion.flag(transaction.subscriberCountryCode)).font(.caption)
                         .offset(x: 3, y: 3)
@@ -58,6 +54,21 @@ struct TransactionRow: View {
             Button("Copy Customer ID", systemImage: "person.crop.rectangle") { copy(transaction.subscriberID) }
             Button("Copy Transaction ID", systemImage: "doc.on.doc") { copy(transaction.storeTransactionID) }
             Text(transaction.purchasedAt.formatted()).font(.caption)
+        }
+    }
+    @ViewBuilder private var appIcon: some View {
+        if demo {
+            let name = transaction.app.dashboardID == "demo_copper_timer" ? "CopperTimer" : "PaperFinch"
+            if let url = Bundle.module.url(forResource: name, withExtension: "png", subdirectory: "DemoAssets"),
+               let image = NSImage(contentsOf: url) {
+                Image(nsImage: image).resizable().scaledToFit()
+            }
+        } else {
+            AsyncImage(url: transaction.app.iconURL) { image in
+                image.resizable().scaledToFit()
+            } placeholder: {
+                Image(systemName: "app.fill").resizable().scaledToFit().foregroundStyle(.indigo.gradient)
+            }
         }
     }
     private var statusColor: Color {

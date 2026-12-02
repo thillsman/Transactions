@@ -43,7 +43,13 @@ import SwiftUI
         }
         createMenu()
         model.start()
-        if CommandLine.arguments.contains("--window") || model.isDemo || !model.showMenuBarIcon { openWindow() }
+        if model.isDemo && CommandLine.arguments.contains("--demo-popover") {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(500))
+                self?.showPopover()
+            }
+        }
+        else if CommandLine.arguments.contains("--window") || model.isDemo || !model.showMenuBarIcon { openWindow() }
         else if !model.hasSession { showPopover() }
         if model.isDemo, let index = CommandLine.arguments.firstIndex(of: "--snapshot"), CommandLine.arguments.indices.contains(index + 1) {
             let path = CommandLine.arguments[index + 1]
@@ -249,7 +255,11 @@ import SwiftUI
         return menu
     }
     private func exportDemoSnapshot(to path: String) {
-        guard model.isDemo, let view = window?.contentViewController?.view ?? hosting?.view else { return }
+        guard model.isDemo else { return }
+        let content = popover.isShown ? hosting?.view : window?.contentViewController?.view
+        guard let content else { return }
+        // Include the native window toolbar; popover frame effects need the compositor.
+        let view = popover.isShown ? content : (content.window?.contentView?.superview ?? content)
         view.layoutSubtreeIfNeeded()
         guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
         view.cacheDisplay(in: view.bounds, to: bitmap)
@@ -259,5 +269,9 @@ import SwiftUI
     }
     func applicationWillTerminate(_ notification: Notification) { model.stop() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { openWindow(); return true }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if model.isDemo && CommandLine.arguments.contains("--demo-popover") { showPopover() }
+        else { openWindow() }
+        return true
+    }
 }

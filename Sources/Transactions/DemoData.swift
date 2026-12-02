@@ -8,9 +8,10 @@ enum DemoData {
         let prices = [0.0, 2.99, 29.99, 19.99, 2.99, 0.0, 2.99, 29.99, 19.99]
         let countries = ["US", "GB", "DE", "AU", "US", "CA", "JP", "FR", "US"]
         return products.enumerated().compactMap { index, product in
+            let timer = [1, 4, 6].contains(index)
             let date = Date().addingTimeInterval(-Double([60, 180, 420, 720, 1200, 1800, 2400, 3600, 5400][index]))
             let transaction: [String: Any] = [
-                "app": ["id": index == 6 ? "demo_habits" : "demo_notes", "name": index == 6 ? "Daily Habits" : "Pocket Notes"],
+                "app": ["id": timer ? "demo_copper_timer" : "demo_paper_finch", "name": timer ? "Copper Timer" : "Paper Finch"],
                 "subscriber_id": "demo-customer-\(index + 1)", "store_transaction_identifier": "demo-transaction-\(index + 1)",
                 "product_identifier": "demo.\(index)", "product_display_name": product,
                 "purchase_date": ISO8601DateFormatter().string(from: date),

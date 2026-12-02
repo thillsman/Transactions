@@ -8,7 +8,7 @@ let package = Package(
     products: [.executable(name: "Transactions", targets: ["Transactions"])],
     targets: [
         .target(name: "TransactionsCore"),
-        .executableTarget(name: "Transactions", dependencies: ["TransactionsCore"]),
+        .executableTarget(name: "Transactions", dependencies: ["TransactionsCore"], resources: [.copy("DemoAssets")]),
         .testTarget(name: "TransactionsCoreTests", dependencies: ["TransactionsCore", "Transactions"])
     ]
 )

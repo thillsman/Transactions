@@ -94,7 +94,8 @@ final class AppModel {
             hasSession = true; cliAuthenticated = true; cliLocation = "/opt/homebrew/bin/rc"
             projects = Array(Set(transactions.map(\.app))).sorted { $0.name < $1.name }
             for (index, transaction) in transactions.enumerated() {
-                let data = Data("{\"last_seen_app_version\":\"\(index % 3 == 0 ? "2.4.0" : "2.3.1")\",\"last_seen_mobile_app\":{\"id\":\"app_demo\",\"name\":\"Pocket Notes\"}}".utf8)
+                let version = transaction.app.dashboardID == "demo_copper_timer" ? "1.3.0" : (index % 3 == 0 ? "2.4.0" : "2.3.1")
+                let data = Data("{\"last_seen_app_version\":\"\(version)\",\"last_seen_mobile_app\":{\"id\":\"\(transaction.app.dashboardID)\",\"name\":\"\(transaction.app.name)\"}}".utf8)
                 versions[transaction.customerKey] = try? JSONDecoder().decode(CustomerVersion.self, from: data)
                 versionTimes[transaction.customerKey] = Date()
             }

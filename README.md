@@ -5,9 +5,11 @@ A small Mac menu bar app for following RevenueCat transactions. Open the feed fr
 
 Requires macOS 26 or later. Built with SwiftUI and AppKit, with no third-party runtime dependencies.
 
-![Transactions feed with synthetic demo data](docs/images/transactions.png)
+| Menu bar panel | Regular window |
+|---|---|
+| ![Menu bar panel with Paper Finch and Copper Timer transactions](docs/images/transactions-menu-bar.png) | ![Native window with Paper Finch and Copper Timer transactions](docs/images/transactions-window.png) |
 
-The screenshot shows the app's feed with synthetic data.
+Both screenshots use the real app views with synthetic transactions from two fictional apps. [Demo artwork and capture details](docs/demo-artwork.md).
 
 ## Install
 
