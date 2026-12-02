@@ -32,7 +32,7 @@ else
   cp "${BINARIES[0]}" "$APP/Contents/MacOS/Transactions"
 fi
 for ARCH in "${ARCH_LIST[@]}"; do
-  lipo -verify_arch "$ARCH" "$APP/Contents/MacOS/Transactions"
+  lipo "$APP/Contents/MacOS/Transactions" -verify_arch "$ARCH"
 done
 chmod +x "$APP/Contents/MacOS/Transactions"
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
