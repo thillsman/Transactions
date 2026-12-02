@@ -1,0 +1,26 @@
+{
+  "version": "1.0.1",
+  "build": "2",
+  "sourceCommit": "829d6d758827a822123a60c8e14eaa81d3766d90",
+  "workflowRun": "https://github.com/thillsman/Transactions/actions/runs/46944839941",
+  "notarizationSubmissionID": "541091a0-d3a4-4ee1-abbc-8e60f70fb7b6",
+  "notarizationStatus": "Accepted",
+  "staplingValidated": true,
+  "gatekeeperAccepted": true,
+  "archive": "Transactions-1.0.1-universal.zip",
+  "sha256": "c8b6eb9e53483ae59bc7977c1145d411af34a42d2121342e2d65cfedb693d93c",
+  "symbols": [
+    {
+      "uuid": "0976C330-C07B-37B2-AD0B-76EA5002A7BE",
+      "architecture": "x86_64"
+    },
+    {
+      "uuid": "C2ADF6DD-BC48-319D-8C6C-34F5FBF5FAD5",
+      "architecture": "arm64"
+    }
+  ],
+  "symbolsArchive": "Transactions-1.0.1-symbols.tar.gz",
+  "symbolsSHA256": "aa9e6b4a3cc5386f24d5c25304e6581a04dc8ec69cd443b7b92bb93646fc2ee6",
+  "signingTeam": "N7GL745M5L",
+  "toolchain": "Xcode 26.6\nBuild version 17F113"
+}
