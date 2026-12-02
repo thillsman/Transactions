@@ -5,6 +5,10 @@ A small Mac menu bar app for following RevenueCat transactions. Open the feed fr
 
 Requires macOS 26 or later. Built with SwiftUI and AppKit, with no third-party runtime dependencies.
 
+![Transactions feed with synthetic demo data](docs/images/transactions.png)
+
+The screenshot shows the app's feed with synthetic data.
+
 ## Install
 
 1. Download the ZIP from [Releases](https://github.com/thillsman/Transactions/releases/latest).

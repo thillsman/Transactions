@@ -19,6 +19,8 @@ Configure these through GitHub's encrypted Actions secrets, never through commit
 
 The signing identity must be **Developer ID Application**, not Apple Development or App Store Distribution. The runner deletes the temporary keychain and credential files at the end. Fork pull requests never run the release workflow.
 
+Transactions direct releases use **1881 Digital, LLC** (team `N7GL745M5L`) for Developer ID signing and notarization. The current certificate expires January 1, 2028; replace the encrypted signing identity before that date.
+
 ## Publish
 
 1. Update `MARKETING_VERSION` and the monotonically increasing `BUILD_NUMBER` in `version.env`.
