@@ -3,6 +3,7 @@ import Foundation
 import TransactionsCore
 
 actor DashboardAPI {
+    static let userAgent = "Transactions/1.0.0 (macOS)"
     private let session: URLSession
     init() {
         let configuration = URLSessionConfiguration.ephemeral
@@ -27,7 +28,8 @@ actor DashboardAPI {
         var query: [URLQueryItem] {
             switch self {
             case .transactions(let before, let sandbox):
-                var items = [URLQueryItem(name: "limit", value: "100"), URLQueryItem(name: "sandbox_mode", value: sandbox ? "true" : "false")]
+                var items = [URLQueryItem(name: "limit", value: "100")]
+                if sandbox { items.append(URLQueryItem(name: "sandbox_mode", value: "true")) }
                 if let before { items.append(URLQueryItem(name: "start_from", value: String(before))) }
                 return items
             case .customer: return []
@@ -38,8 +40,8 @@ actor DashboardAPI {
         guard let token = try SessionVault.read() else { throw ServiceError.authentication }
         return try await request(route, token: token, retry: true)
     }
-    func verify(cookieHeader: String) async throws {
-        let data = try await request(.transactions(before: nil, sandbox: false), token: cookieHeader, retry: false)
+    func verify(sessionToken: String) async throws {
+        let data = try await request(.transactions(before: nil, sandbox: false), token: sessionToken, retry: false)
         _ = try JSONDecoder().decode(FeedPage.self, from: data)
     }
     private func request(_ route: Route, token: String, retry: Bool) async throws -> Data {
@@ -47,9 +49,10 @@ actor DashboardAPI {
         components.percentEncodedPath = route.path
         components.queryItems = route.query.isEmpty ? nil : route.query
         var request = URLRequest(url: components.url!)
-        request.setValue(token.contains("=") ? token : "rc_auth_token=\(token)", forHTTPHeaderField: "Cookie")
+        let credential = try DashboardCredential(storedValue: token)
+        request.setValue("Bearer \(credential.token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("Transactions/1.0.0 (macOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
         guard let response = response as? HTTPURLResponse else { throw ServiceError.message("RevenueCat returned an invalid response.") }
         if response.statusCode == 401 || response.statusCode == 403 || (300..<400).contains(response.statusCode) {
@@ -67,11 +70,13 @@ actor DashboardAPI {
         guard data.count < 16 * 1024 * 1024 else { throw ServiceError.message("RevenueCat returned an unexpectedly large response.") }
         return data
     }
-    private func refresh(_ token: String) async throws -> String {
+    func refresh(_ token: String) async throws -> String {
         let url = URL(string: "https://app.revenuecat.com/v1/developers/login/refresh-token")!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.setValue(token.contains("=") ? token : "rc_auth_token=\(token)", forHTTPHeaderField: "Cookie")
+        request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
+        let credential = try DashboardCredential(storedValue: token)
+        request.setValue("Bearer \(credential.token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = Data("{}".utf8)
         let (_, response) = try await session.data(for: request)
@@ -80,15 +85,10 @@ actor DashboardAPI {
             if let key = item.key as? String, let value = item.value as? String { result[key] = value }
         }
         let cookies = HTTPCookie.cookies(withResponseHeaderFields: headers, for: url)
-        let replacements = cookies.map { "\($0.name)=\($0.value)" }
-        guard !replacements.isEmpty else { throw ServiceError.authentication }
-        let replacedNames = Set(cookies.map(\.name))
-        let previous = token.contains("=") ? token : "rc_auth_token=\(token)"
-        let retained = previous.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter {
-            guard let name = $0.split(separator: "=", maxSplits: 1).first else { return false }
-            return !replacedNames.contains(String(name))
+        guard let cookie = DashboardCredential.cookieNames.lazy.compactMap({ name in cookies.first { $0.name == name } }).first else {
+            throw ServiceError.authentication
         }
-        let newToken = (retained + replacements).joined(separator: "; ")
+        let newToken = try DashboardCredential(storedValue: cookie.value).token
         try SessionVault.save(newToken)
         return newToken
     }

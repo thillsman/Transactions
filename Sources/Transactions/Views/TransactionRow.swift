@@ -7,9 +7,7 @@ struct TransactionRow: View {
     let versionLabel: String?
     let demo: Bool
     var body: some View {
-        Button {
-            if !demo { NSWorkspace.shared.open(transaction.customerURL) }
-        } label: {
+        Link(destination: transaction.customerURL) {
             HStack(spacing: 12) {
                 ZStack(alignment: .bottomTrailing) {
                     AsyncImage(url: transaction.app.iconURL) { image in
@@ -26,11 +24,11 @@ struct TransactionRow: View {
                     HStack(spacing: 4) {
                         Text(transaction.app.name).lineLimit(1)
                         Text("·")
-                        Text(transaction.purchasedAt, style: .relative)
+                        Text(transaction.purchasedAt, format: .relative(presentation: .numeric, unitsStyle: .narrow)).lineLimit(1).fixedSize()
                         Text("·")
                         Text(transaction.store).lineLimit(1)
                         if let versionLabel { Text("·"); Text(versionLabel).lineLimit(1) }
-                    }.font(.subheadline).foregroundStyle(.secondary)
+                    }.font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 5) {
@@ -47,6 +45,11 @@ struct TransactionRow: View {
             .padding(.vertical, 3)
         }
         .buttonStyle(.plain)
+        .foregroundStyle(.primary)
+        .environment(\.openURL, OpenURLAction { url in
+            if !demo { NSWorkspace.shared.open(url) }
+            return .handled
+        })
         .help("\(transaction.purchasedAt.formatted()) · \(CountryRegion.countryName(transaction.subscriberCountryCode ?? "Unknown"))\nOpen customer in RevenueCat")
         .contextMenu {
             Button("Open Customer", systemImage: "arrow.up.right.square") {
@@ -56,7 +59,6 @@ struct TransactionRow: View {
             Button("Copy Transaction ID", systemImage: "doc.on.doc") { copy(transaction.storeTransactionID) }
             Text(transaction.purchasedAt.formatted()).font(.caption)
         }
-        .accessibilityElement(children: .combine)
     }
     private var statusColor: Color {
         switch transaction.status {

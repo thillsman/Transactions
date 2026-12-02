@@ -22,6 +22,7 @@ symbol_uuids = uuids(dist / 'symbol-uuids.txt')
 if len(binary_uuids) != 2 or binary_uuids != symbol_uuids:
     raise SystemExit('Universal app and dSYM UUIDs do not match.')
 version = dict(line.split('=', 1) for line in (root / 'version.env').read_text().splitlines() if '=' in line and not line.startswith('#'))
+symbols_archive = dist / f"Transactions-{version['MARKETING_VERSION']}-symbols.tar.gz"
 signature = subprocess.run(['codesign', '-dv', '--verbose=4', str(dist / 'Transactions.app')], capture_output=True, text=True, check=True).stderr
 receipt = {
     'version': version['MARKETING_VERSION'],
@@ -35,6 +36,8 @@ receipt = {
     'archive': archive.name,
     'sha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
     'symbols': [{'uuid': uuid, 'architecture': arch} for uuid, arch in binary_uuids],
+    'symbolsArchive': symbols_archive.name,
+    'symbolsSHA256': hashlib.sha256(symbols_archive.read_bytes()).hexdigest(),
     'signingTeam': next((line.split('=', 1)[1] for line in signature.splitlines() if line.startswith('TeamIdentifier=')), ''),
     'toolchain': subprocess.check_output(['xcodebuild', '-version'], text=True).strip(),
 }

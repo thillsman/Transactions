@@ -28,13 +28,23 @@ enum CompanionCLI {
                 FileHandle.standardOutput.write(try JSONEncoder().encode(customer))
             case "auth-status":
                 let authenticated = try SessionVault.read() != nil
-                FileHandle.standardOutput.write(Data("{\"authenticated\":\(authenticated)}\n".utf8))
+                let pending = try SessionVault.read(account: "pending-session") != nil
+                FileHandle.standardOutput.write(Data("{\"authenticated\":\(authenticated),\"pending\":\(pending)}\n".utf8))
+            case "auth-check":
+                guard var candidate = try SessionVault.read(account: "pending-session") ?? SessionVault.read() else {
+                    throw ServiceError.authentication
+                }
+                if arguments.contains("--refresh") { candidate = try await api.refresh(candidate) }
+                try await api.verify(sessionToken: candidate)
+                try SessionVault.finishConnecting(candidate)
+                print("{\"authenticated\":true}")
             case "help", "--help":
                 print("""
                 Transactions read-only RevenueCat companion CLI
                   Transactions --cli transactions [--before MILLISECONDS] [--sandbox]
                   Transactions --cli customer-version PROJECT_ID APP_USER_ID
                   Transactions --cli auth-status
+                  Transactions --cli auth-check [--refresh]
                 Connect the dashboard in the Mac app first. Session credentials remain in Keychain.
                 """)
             default: throw ServiceError.message("Unknown companion command. Use --cli help.")

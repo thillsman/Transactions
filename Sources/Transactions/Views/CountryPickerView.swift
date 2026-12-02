@@ -4,7 +4,6 @@ import TransactionsCore
 
 struct CountryPickerView: View {
     @Bindable var model: AppModel
-    @Environment(\.dismiss) private var dismiss
     @State private var search = ""
     private var countries: [String] {
         (Locale.Region.isoRegions.map(\.identifier).filter { $0.count == 2 } + ["Unknown"])
@@ -12,25 +11,21 @@ struct CountryPickerView: View {
             .sorted { CountryRegion.countryName($0).localizedStandardCompare(CountryRegion.countryName($1)) == .orderedAscending }
     }
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 10) {
+            HStack {
+                Text("Countries").font(.headline)
+                Spacer()
+                Button("Clear") { model.filters.countries = [] }
+            }.padding(.horizontal, 12).padding(.top, 12)
+            TextField("Search countries", text: $search).textFieldStyle(.roundedBorder).padding(.horizontal, 12)
             List(countries, id: \.self) { code in
-                Button {
-                    if model.filters.countries.contains(code) { model.filters.countries.remove(code) }
-                    else { model.filters.countries.insert(code) }
-                } label: {
-                    HStack {
-                        Text("\(CountryRegion.flag(code)) \(CountryRegion.countryName(code))")
-                        Spacer()
-                        if model.filters.countries.contains(code) { Image(systemName: "checkmark").foregroundStyle(.tint) }
-                    }.contentShape(.rect)
-                }.buttonStyle(.plain)
-            }
-            .searchable(text: $search, prompt: "Search countries")
-            .navigationTitle("Countries")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark", role: .close) { dismiss() } }
-                ToolbarItem { Button("Clear") { model.filters.countries = [] } }
-            }
-        }.frame(width: 400, height: 480)
+                Toggle("\(CountryRegion.flag(code)) \(CountryRegion.countryName(code))", isOn: Binding(
+                    get: { model.filters.countries.contains(code) },
+                    set: { if $0 { model.filters.countries.insert(code) } else { model.filters.countries.remove(code) } }
+                )).toggleStyle(.checkbox)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .listRowSeparator(.hidden)
+            }.listStyle(.plain)
+        }.frame(width: 360, height: 440)
     }
 }

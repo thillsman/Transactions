@@ -15,22 +15,47 @@ struct DashboardLoginView: View {
                 if connecting { ProgressView().controlSize(.small) }
             }.font(.callout).foregroundStyle(.secondary).padding(12)
             Divider()
-            if let error { Text(error).font(.callout).foregroundStyle(.red).padding(12) }
-            DashboardWebView { cookieHeader in
-                connecting = true
-                do {
-                    try await DashboardAPI().verify(cookieHeader: cookieHeader)
-                    try SessionVault.save(cookieHeader)
-                    connected()
-                    error = nil
-                    return true
-                } catch {
-                    self.error = "Sign-in could not be verified. \(error.localizedDescription)"
-                    connecting = false
-                    return false
+            if let error {
+                ContentUnavailableView {
+                    Label("Couldn't Verify Transaction Access", systemImage: "network")
+                } description: {
+                    Text(error)
+                } actions: {
+                    Button("Retry") {
+                        Task {
+                            if let candidate = try? SessionVault.read(account: "pending-session") {
+                                _ = await verify(sessionToken: candidate)
+                            }
+                        }
+                    }.disabled(connecting)
+                    Button("Sign In Again") { self.error = nil; connecting = false }.disabled(connecting)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                DashboardWebView(connected: verify)
             }
         }.frame(minWidth: 720, minHeight: 600)
+        .task {
+            if let candidate = try? SessionVault.read(account: "pending-session") ?? SessionVault.read() {
+                _ = await verify(sessionToken: candidate)
+            }
+        }
+    }
+    @MainActor private func verify(sessionToken: String) async -> Bool {
+        connecting = true
+        do {
+            // A transient verification failure must not force another credential entry.
+            try SessionVault.save(sessionToken, account: "pending-session")
+            try await DashboardAPI().verify(sessionToken: sessionToken)
+            try SessionVault.finishConnecting(sessionToken)
+            error = nil
+            connected()
+            return true
+        } catch {
+            self.error = "Sign-in could not be verified. \(error.localizedDescription)"
+            connecting = false
+            return false
+        }
     }
 }
 
@@ -91,9 +116,9 @@ private struct DashboardWebView: NSViewRepresentable {
                 let candidates = cookies.filter {
                     let domain = $0.domain.trimmingCharacters(in: CharacterSet(charactersIn: "."))
                     return (domain == "revenuecat.com" || domain == "app.revenuecat.com") && !$0.value.isEmpty &&
-                        !$0.name.hasPrefix("_ga") && !$0.name.hasPrefix("ajs_") && !$0.name.hasPrefix("rudder")
+                        DashboardCredential.cookieNames.contains($0.name)
                 }
-                let header = candidates.sorted { $0.name < $1.name }.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
+                let header = DashboardCredential.cookieNames.lazy.compactMap { name in candidates.first { $0.name == name }?.value }.first ?? ""
                 guard !header.isEmpty, header != self.lastCandidate else { self.verifying = false; return }
                 self.lastCandidate = header
                 Task { @MainActor in

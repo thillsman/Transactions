@@ -5,6 +5,7 @@ import TransactionsCore
 struct TransactionsView: View {
     @Bindable var model: AppModel
     var openWindow: () -> Void
+    var beginWindowDrag: (NSEvent) -> Void = { _ in }
     var body: some View {
         VStack(spacing: 0) {
             if !model.inWindow { header }
@@ -35,10 +36,15 @@ struct TransactionsView: View {
     }
     private var header: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Transactions").font(.title2.bold())
-                if model.isDemo { Text("Demo data").font(.caption).foregroundStyle(.secondary) }
+            ZStack(alignment: .leading) {
+                PopoverDragArea(beginDrag: beginWindowDrag)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Transactions").font(.title2.bold())
+                    if model.isDemo { Text("Demo data").font(.caption).foregroundStyle(.secondary) }
+                }.allowsHitTesting(false)
             }
+            .frame(width: 200, height: 36)
+            .help("Drag to open Transactions in a window")
             Spacer()
             Button("Refresh", systemImage: "arrow.clockwise") { Task { await model.refresh() } }
                 .labelStyle(.iconOnly).keyboardShortcut("r").help("Refresh transactions (⌘R)")
@@ -63,6 +69,7 @@ struct TransactionsView: View {
                     ForEach(section.transactions) { transaction in
                         TransactionRow(transaction: transaction, versionLabel: model.versionLabel(for: transaction), demo: model.isDemo)
                             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                     }
                 } header: {
                     HStack {
@@ -104,7 +111,8 @@ struct TransactionsView: View {
                 Text("\(model.visibleCount) shown").monospacedDigit()
                 if let date = model.lastUpdated {
                     TimelineView(.periodic(from: .now, by: 15)) { _ in
-                        Text(date, style: .relative).help("Last successful refresh: \(date.formatted())")
+                        Text("Updated \(date.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))")
+                            .help("Last successful refresh: \(date.formatted())")
                     }
                     .foregroundStyle(.secondary)
                 }

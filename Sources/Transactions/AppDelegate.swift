@@ -22,7 +22,7 @@ import SwiftUI
         model.openDashboardSignIn = { [weak self] in self?.showDashboardLogin() }
         model.filtersDidChange = { [weak self] in self?.updateWindowControls() }
         model.menuBarVisibilityDidChange = { [weak self] in self?.updateStatusVisibility() }
-        hosting = NSHostingController(rootView: TransactionsView(model: model, openWindow: { [weak self] in self?.openWindow() }))
+        hosting = NSHostingController(rootView: TransactionsView(model: model, openWindow: { [weak self] in self?.openWindow() }, beginWindowDrag: { [weak self] event in self?.beginWindowDrag(with: event) }))
         hosting?.title = "Recent Transactions"
         popover.contentViewController = hosting
         popover.contentSize = NSSize(width: 560, height: 650)
@@ -76,6 +76,8 @@ import SwiftUI
         }
         _ = addMenu("File") { file in
             file.addItem(withTitle: "Show Transactions", action: #selector(openWindow), keyEquivalent: "0").target = self
+            let menuBar = file.addItem(withTitle: "Show in Menu Bar", action: #selector(showInMenuBar), keyEquivalent: "0")
+            menuBar.target = self; menuBar.keyEquivalentModifierMask = [.command, .shift]
             file.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         }
         _ = addMenu("Edit") { edit in
@@ -151,6 +153,20 @@ import SwiftUI
         NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+    }
+    @objc private func showInMenuBar() {
+        if !model.showMenuBarIcon { model.showMenuBarIcon = true }
+        window?.close()
+        showPopover()
+    }
+    private func beginWindowDrag(with event: NSEvent) {
+        guard popover.isShown, let frame = hosting?.view.window?.frame else { return }
+        let mouse = NSEvent.mouseLocation
+        openWindow()
+        guard let window else { return }
+        window.setFrame(frame, display: true)
+        guard let drag = NSEvent.mouseEvent(with: .leftMouseDown, location: window.convertPoint(fromScreen: mouse), modifierFlags: event.modifierFlags, timestamp: event.timestamp, windowNumber: window.windowNumber, context: nil, eventNumber: event.eventNumber, clickCount: event.clickCount, pressure: event.pressure) else { return }
+        window.performDrag(with: drag)
     }
     @objc func openWindow() {
         if window?.isVisible == true { window?.makeKeyAndOrderFront(nil); NSApp.activate(); return }

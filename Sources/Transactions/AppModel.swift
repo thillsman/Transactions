@@ -113,6 +113,13 @@ final class AppModel {
         pollTask = Task { [weak self] in
             await self?.checkCLI()
             self?.hasSession = (try? SessionVault.read()) != nil
+            if self?.hasSession == false, let pending = try? SessionVault.read(account: "pending-session") {
+                do {
+                    try await DashboardAPI().verify(sessionToken: pending)
+                    try SessionVault.finishConnecting(pending)
+                    self?.hasSession = true
+                } catch { self?.setupMessage = "Your previous sign-in could not be verified. Connect the dashboard to try again." }
+            }
             await self?.refresh()
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
@@ -152,6 +159,7 @@ final class AppModel {
     func disconnectDashboard() {
         do {
             try SessionVault.delete()
+            try SessionVault.delete(account: "pending-session")
             hasSession = false; resetSource(); errorMessage = nil
         } catch { errorMessage = error.localizedDescription }
     }

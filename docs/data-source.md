@@ -10,6 +10,8 @@ Transactions therefore uses two CLI surfaces:
 - The official `rc` binary provides project/catalog access and browser OAuth.
 - The app's built-in read-only companion (`Transactions --cli`) provides the dashboard feed and customer version enrichment, using a separate dashboard session stored in the macOS Keychain. It is part of this repository and the signed app; it is not an official RevenueCat command.
 
+The sign-in host captures only RevenueCat's first-party authentication cookie. Native requests send that session token as an `Authorization: Bearer` credential; the private API rejects a replayed browser cookie header. Analytics cookies are neither retained nor sent by the companion. A pending sign-in stays in Keychain until access is verified or the user chooses Forget Sign-In.
+
 Verified dashboard routes, on `https://app.revenuecat.com`:
 
 - `GET /v1/developers/me/transactions?limit=…` — account feed.

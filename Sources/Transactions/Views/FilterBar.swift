@@ -26,12 +26,8 @@ struct FilterBar: View {
                     Text("Sandbox").tag(true)
                 }.pickerStyle(.segmented).frame(width: 185).labelsHidden()
             }.padding(.horizontal, 16)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { statusMenu; dateMenu; countryMenu; storeMenu; priceMenu; versionButton }
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) { statusMenu; dateMenu; countryMenu }
-                    HStack(spacing: 8) { storeMenu; priceMenu; versionButton }
-                }
+            FilterLayout {
+                statusMenu; dateMenu; countryMenu; storeMenu; priceMenu; versionButton
             }
             .buttonStyle(.bordered).controlSize(.regular)
             .frame(maxWidth: .infinity, alignment: .leading)

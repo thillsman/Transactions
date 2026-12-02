@@ -25,7 +25,7 @@ struct DateRangeView: View {
                 }.buttonStyle(.borderedProminent).disabled(Calendar.current.startOfDay(for: start) > Calendar.current.startOfDay(for: end))
             }.formStyle(.grouped)
             .navigationTitle("Date Range")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark", role: .close) { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } } }
         }.frame(width: 390, height: 290)
     }
 }

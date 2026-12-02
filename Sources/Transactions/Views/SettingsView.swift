@@ -24,7 +24,7 @@ struct SettingsView: View {
                     Text("A separate dashboard sign-in supplies the recent transaction feed. Its session stays in this Mac's Keychain.").font(.caption).foregroundStyle(.secondary)
                     HStack {
                         Button(model.hasSession ? "Reconnect Dashboard…" : "Connect Dashboard…") { model.openDashboardSignIn() }.disabled(model.isDemo)
-                        if model.hasSession { Button("Disconnect", role: .destructive) { model.disconnectDashboard() }.disabled(model.isDemo) }
+                        Button("Forget Sign-In", role: .destructive) { model.disconnectDashboard() }.disabled(model.isDemo)
                     }
                 }
                 Section("General") {

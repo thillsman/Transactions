@@ -4,12 +4,12 @@ import Security
 
 struct SessionVault {
     private static let service = "com.tylerhillsman.Transactions.dashboard"
-    private static var query: [String: Any] {
+    private static func query(account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: service, kSecAttrAccount as String: "session"]
+         kSecAttrService as String: service, kSecAttrAccount as String: account]
     }
-    static func read() throws -> String? {
-        var query = query
+    static func read(account: String = "session") throws -> String? {
+        var query = query(account: account)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
@@ -21,9 +21,10 @@ struct SessionVault {
         }
         return token
     }
-    static func save(_ token: String) throws {
+    static func save(_ token: String, account: String = "session") throws {
         guard !token.isEmpty else { throw ServiceError.authentication }
         let attributes: [String: Any] = [kSecValueData as String: Data(token.utf8)]
+        let query = query(account: account)
         let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
             var entry = query
@@ -35,10 +36,14 @@ struct SessionVault {
             throw ServiceError.message("Could not update the session in Keychain (\(status)).")
         }
     }
-    static func delete() throws {
-        let status = SecItemDelete(query as CFDictionary)
+    static func delete(account: String = "session") throws {
+        let status = SecItemDelete(query(account: account) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw ServiceError.message("Could not remove the dashboard session (\(status)).")
         }
+    }
+    static func finishConnecting(_ token: String) throws {
+        try save(DashboardCredential(storedValue: token).token)
+        try delete(account: "pending-session")
     }
 }

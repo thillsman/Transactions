@@ -19,13 +19,13 @@ Transactions detects an existing RevenueCat CLI. If you need it, **Install Reven
 
 The official CLI uses RevenueCat's browser OAuth flow and keeps its own credentials. If you've already signed into `rc`, Transactions reuses that login for project discovery.
 
-The recent transaction feed needs a separate dashboard sign-in: the official CLI doesn't currently expose the account-wide feed, and its OAuth token isn't accepted by that private endpoint. Transactions opens a dedicated RevenueCat sign-in window, verifies feed access, saves the session in the macOS Keychain, and closes the window. It never reads or saves your password.
+The recent transaction feed needs a separate dashboard sign-in: the official CLI doesn't currently expose the account-wide feed, and its OAuth token isn't accepted by that private endpoint. Transactions opens a dedicated RevenueCat sign-in window and keeps its session in the macOS Keychain. The window closes once feed access is verified. A pending session survives a transient verification failure, so the app can retry without another credential entry. It never reads or saves your password. Use **Forget Sign-In** in Settings to remove both connected and pending dashboard sessions.
 
 The private dashboard API can change without notice. See [Data source](docs/data-source.md) for the endpoints, version semantics, and limitations. Transactions is an independent project and isn't affiliated with RevenueCat.
 
 ## Use
 
-- Browse transactions newest first, grouped by day. Click a row to open its customer in RevenueCat, or use its context menu to copy customer and transaction IDs.
+- Browse transactions newest first, grouped by day. Click a row to open its customer using normal macOS link handling: RevenueCat's app when installed, or the browser. Its context menu can copy customer and transaction IDs.
 - Filter by project, environment, status, date, country or region, store, USD price, and last-seen app version. Multiple values within a group match any selected value; separate groups combine.
 - App version means the **customer's last-seen app version**, not the version at purchase. Version choices load when you open the filter. Missing values appear as **Unknown** after a successful lookup; pending or failed lookups don't count as Unknown. The optional last-seen app choice refers to the app on which the customer was last seen.
 - Status shortcuts include Paid Only, No Family Shared, and Trials & Conversions. Custom date and price ranges are supported.
@@ -34,7 +34,7 @@ The private dashboard API can change without notice. See [Data source](docs/data
 - Older transactions load until the selected date range is complete. The app shows progress while reading history or checking customer versions. Day totals sum the loaded matching purchase amounts in USD.
 - Settings includes optional launch at login and menu bar visibility. Closing a window keeps Transactions running; Quit stops fetching.
 
-Keyboard shortcuts: **⌘R** refreshes, **⌘F** searches, **⌘0** opens the transaction window, and **⌘,** opens Settings.
+Keyboard shortcuts: **⌘R** refreshes, **⌘F** searches, **⌘0** opens the transaction window, **⇧⌘0** returns to the menu bar, and **⌘,** opens Settings.
 
 ## Privacy
 
@@ -68,6 +68,7 @@ The read-only companion is built into the signed app executable:
 ```sh
 /Applications/Transactions.app/Contents/MacOS/Transactions --cli help
 /Applications/Transactions.app/Contents/MacOS/Transactions --cli auth-status
+/Applications/Transactions.app/Contents/MacOS/Transactions --cli auth-check
 /Applications/Transactions.app/Contents/MacOS/Transactions --cli transactions
 /Applications/Transactions.app/Contents/MacOS/Transactions --cli transactions --sandbox
 ```

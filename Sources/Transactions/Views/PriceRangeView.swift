@@ -31,7 +31,7 @@ struct PriceRangeView: View {
                 }.buttonStyle(.borderedProminent).disabled(!valid)
             }.formStyle(.grouped)
             .navigationTitle("Price Range")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark", role: .close) { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } } }
         }.frame(width: 390, height: 290)
     }
 }
