@@ -1,0 +1,16 @@
+# Created by Tyler Hillsman on 12/02/26.
+.build/
+.DS_Store
+.env
+.env.*
+*.p12
+*.p8
+*.key
+*.csr
+*.cer
+dist/
+releases/symbols/
+
+.swiftpm/
+*.app/
+__pycache__/
