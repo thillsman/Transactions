@@ -5,13 +5,13 @@ import TransactionsCore
 struct TransactionsView: View {
     @Bindable var model: AppModel
     var openWindow: () -> Void
-    var beginWindowDrag: (NSEvent) -> Void = { _ in }
+    var inWindow = false
     var body: some View {
         VStack(spacing: 0) {
-            if !model.inWindow { header }
+            if !inWindow { header }
             if !model.hasSession && model.loadedCount == 0 { WelcomeView(model: model) }
             else {
-                FilterBar(model: model)
+                FilterBar(model: model, inWindow: inWindow)
                 if let error = model.errorMessage { errorBanner(error) }
                 if model.sections.isEmpty {
                     ContentUnavailableView {
@@ -31,19 +31,18 @@ struct TransactionsView: View {
         }
         .frame(minWidth: 500, minHeight: 580)
         .background(.background)
-        .sheet(isPresented: $model.showingDateRange) { DateRangeView(model: model) }
-        .sheet(isPresented: $model.showingPriceRange) { PriceRangeView(model: model) }
+        .sheet(isPresented: presentation(\.showingDateRange)) { DateRangeView(model: model) }
+        .sheet(isPresented: presentation(\.showingPriceRange)) { PriceRangeView(model: model) }
+    }
+    private func presentation(_ flag: ReferenceWritableKeyPath<AppModel, Bool>) -> Binding<Bool> {
+        Binding(get: { model.inWindow == inWindow && model[keyPath: flag] }, set: { model[keyPath: flag] = $0 })
     }
     private var header: some View {
         HStack(spacing: 12) {
-            ZStack(alignment: .leading) {
-                PopoverDragArea(beginDrag: beginWindowDrag)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Transactions").font(.title2.bold())
-                    if model.isDemo { Text("Demo data").font(.caption).foregroundStyle(.secondary) }
-                }.allowsHitTesting(false)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Transactions").font(.title2.bold())
+                if model.isDemo { Text("Demo data").font(.caption).foregroundStyle(.secondary) }
             }
-            .frame(width: 200, height: 36)
             .help("Drag to open Transactions in a window")
             Spacer()
             Button("Refresh", systemImage: "arrow.clockwise") { Task { await model.refresh() } }
@@ -111,7 +110,7 @@ struct TransactionsView: View {
                 Text("\(model.visibleCount) shown").monospacedDigit()
                 if let date = model.lastUpdated {
                     TimelineView(.periodic(from: .now, by: 15)) { _ in
-                        Text("Updated \(date.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))")
+                        Text(date.timeIntervalSinceNow > -1 ? "Updated just now" : "Updated \(date.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))")
                             .help("Last successful refresh: \(date.formatted())")
                     }
                     .foregroundStyle(.secondary)

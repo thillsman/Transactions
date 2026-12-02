@@ -8,7 +8,7 @@ Reviewed against Apple's Human Interface Guidelines on December 2, 2026.
 - Put app settings in a separate Settings window, opened from the app menu with Command-Comma. General settings don't block the feed.
 - Keep filters with their results. Use standard Mac menu controls; wrap them as the window narrows. Country and version selection update results without a blocking sheet. Short, staged custom date/price input uses a sheet.
 - Expanding a filter from the menu bar first opens the regular window to avoid stacked popovers.
-- Preserve the production view and model while moving between the menu bar and window. Respect system appearance, accent color, Reduce Motion, and system text styles. Status uses text and a symbol as well as color.
+- Use AppKit's custom detached-window delegate with separate view controllers for the popover and standard window, backed by one transaction model. This keeps filters and live results synchronized without using the default floating panel. Respect system appearance, accent color, Reduce Motion, and system text styles. Status uses text and a symbol as well as color.
 - Use an auxiliary sign-in window sized for the provider's desktop page. It observes first-party cookies, verifies feed access and closes before presenting the dashboard. The official CLI keeps its browser OAuth flow.
 
 Apple's preferred web authentication API is ASWebAuthenticationSession. On Mac it uses the default browser and completes via a provider callback. No supported callback for RevenueCat's private transaction feed has been established; the CLI's OAuth token was rejected by the private endpoint in testing. The embedded sign-in window is therefore a scoped fallback, not a claim that embedded authentication is preferable.

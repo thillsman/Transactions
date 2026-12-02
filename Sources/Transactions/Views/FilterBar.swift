@@ -4,7 +4,7 @@ import TransactionsCore
 
 struct FilterBar: View {
     @Bindable var model: AppModel
-    @State private var showingVersions = false
+    var inWindow = false
     @FocusState private var searching: Bool
     var body: some View {
         VStack(spacing: 10) {
@@ -32,7 +32,7 @@ struct FilterBar: View {
             .buttonStyle(.bordered).controlSize(.regular)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
-            if !model.inWindow {
+            if !inWindow {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("Search product, customer, or transaction", text: $model.filters.search)
@@ -52,10 +52,10 @@ struct FilterBar: View {
         .padding(.vertical, 12)
     }
     private var versionButton: some View {
-        Button { model.prepareForExtendedInteraction(); showingVersions = true } label: {
+        Button { model.prepareForExtendedInteraction(); model.showingVersions = true } label: {
             Text(model.filters.versions.isEmpty ? "Version…" : "Version (\(model.filters.versions.count))…")
         }
-        .popover(isPresented: $showingVersions) { VersionPickerView(model: model).frame(width: 340, height: 420) }
+        .popover(isPresented: presentation(\.showingVersions)) { VersionPickerView(model: model).frame(width: 340, height: 420) }
     }
     private var selectedProjectName: String {
         model.projects.first { $0.dashboardID == model.filters.projectID }?.name ?? "All projects"
@@ -106,7 +106,7 @@ struct FilterBar: View {
             Button("Any country") { model.filters.countries = [] }
         } label: { Text(model.filters.countries.isEmpty ? "Country" : "Country (\(model.filters.countries.count))") }
         .menuStyle(.borderedButton).fixedSize()
-        .popover(isPresented: $model.showingCountries) { CountryPickerView(model: model) }
+        .popover(isPresented: presentation(\.showingCountries)) { CountryPickerView(model: model) }
     }
     private var storeMenu: some View {
         Menu {
@@ -139,5 +139,8 @@ struct FilterBar: View {
         var filters = model.filters
         filters.projectID = id; filters.mobileAppID = ""; filters.versions = []
         model.filters = filters
+    }
+    private func presentation(_ flag: ReferenceWritableKeyPath<AppModel, Bool>) -> Binding<Bool> {
+        Binding(get: { model.inWindow == inWindow && model[keyPath: flag] }, set: { model[keyPath: flag] = $0 })
     }
 }

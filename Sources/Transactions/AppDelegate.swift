@@ -22,8 +22,7 @@ import SwiftUI
         model.openDashboardSignIn = { [weak self] in self?.showDashboardLogin() }
         model.filtersDidChange = { [weak self] in self?.updateWindowControls() }
         model.menuBarVisibilityDidChange = { [weak self] in self?.updateStatusVisibility() }
-        hosting = NSHostingController(rootView: TransactionsView(model: model, openWindow: { [weak self] in self?.openWindow() }, beginWindowDrag: { [weak self] event in self?.beginWindowDrag(with: event) }))
-        hosting?.title = "Recent Transactions"
+        hosting = NSHostingController(rootView: TransactionsView(model: model, openWindow: { [weak self] in self?.openWindow() }))
         popover.contentViewController = hosting
         popover.contentSize = NSSize(width: 560, height: 650)
         popover.behavior = .transient
@@ -148,6 +147,7 @@ import SwiftUI
     }
     private func showPopover() {
         guard let button = statusItem?.button else { openWindow(); return }
+        dismissFilterPresentations()
         model.inWindow = false
         popover.contentViewController = hosting
         NSApp.activate()
@@ -159,21 +159,10 @@ import SwiftUI
         window?.close()
         showPopover()
     }
-    private func beginWindowDrag(with event: NSEvent) {
-        guard popover.isShown, let frame = hosting?.view.window?.frame else { return }
-        let mouse = NSEvent.mouseLocation
-        openWindow()
-        guard let window else { return }
-        window.setFrame(frame, display: true)
-        guard let drag = NSEvent.mouseEvent(with: .leftMouseDown, location: window.convertPoint(fromScreen: mouse), modifierFlags: event.modifierFlags, timestamp: event.timestamp, windowNumber: window.windowNumber, context: nil, eventNumber: event.eventNumber, clickCount: event.clickCount, pressure: event.pressure) else { return }
-        window.performDrag(with: drag)
-    }
     @objc func openWindow() {
         if window?.isVisible == true { window?.makeKeyAndOrderFront(nil); NSApp.activate(); return }
         popover.close()
         let window = prepareWindow()
-        popover.contentViewController = nil
-        window.contentViewController = hosting
         model.inWindow = true
         updateWindowControls()
         NSApp.setActivationPolicy(.regular); window.makeKeyAndOrderFront(nil); NSApp.activate()
@@ -182,6 +171,8 @@ import SwiftUI
         if let window { return window }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 740, height: 720), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         configureWindow(window)
+        // AppKit can show both surfaces during detachment; each needs its own controller.
+        window.contentViewController = NSHostingController(rootView: TransactionsView(model: model, openWindow: { [weak self] in self?.openWindow() }, inWindow: true))
         if !window.setFrameUsingName("TransactionsWindow") { window.center() }
         self.window = window
         return window
@@ -197,21 +188,22 @@ import SwiftUI
         window.toolbar = toolbar; window.toolbarStyle = .unified
     }
     func popoverShouldDetach(_ popover: NSPopover) -> Bool { true }
-    // AppKit transfers the actual content controller to its detached window, preserving scroll and focus.
-    func popoverDidDetach(_ popover: NSPopover) {
-        guard let detached = hosting?.view.window else { return }
-        detached.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-        configureWindow(detached)
-        window = detached; model.inWindow = true; updateWindowControls()
-        NSApp.setActivationPolicy(.regular); detached.makeKeyAndOrderFront(nil)
+    func detachableWindow(for popover: NSPopover) -> NSWindow? {
+        let window = prepareWindow()
+        model.inWindow = true
+        updateWindowControls()
+        NSApp.setActivationPolicy(.regular)
+        return window
+    }
+    private func dismissFilterPresentations() {
+        model.showingCountries = false; model.showingVersions = false
+        model.showingDateRange = false; model.showingPriceRange = false
     }
     func windowWillClose(_ notification: Notification) {
         guard let closing = notification.object as? NSWindow else { return }
         if closing === window {
-            window?.contentViewController = nil
-            popover.contentViewController = hosting
+            dismissFilterPresentations()
             model.inWindow = false
-            window = nil
         }
         if closing === loginWindow { loginWindow = nil }
         let otherVisible = [window, settingsWindow, loginWindow].compactMap { $0 }.contains { $0 !== closing && $0.isVisible }
@@ -257,7 +249,7 @@ import SwiftUI
         return menu
     }
     private func exportDemoSnapshot(to path: String) {
-        guard model.isDemo, let view = hosting?.view else { return }
+        guard model.isDemo, let view = window?.contentViewController?.view ?? hosting?.view else { return }
         view.layoutSubtreeIfNeeded()
         guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
         view.cacheDisplay(in: view.bounds, to: bitmap)

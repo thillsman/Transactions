@@ -53,6 +53,7 @@ final class AppModel {
     @ObservationIgnored var openDashboardSignIn: () -> Void = {}
     var inWindow = false
     var showingCountries = false
+    var showingVersions = false
     var showingDateRange = false
     var showingPriceRange = false
     let isDemo: Bool
